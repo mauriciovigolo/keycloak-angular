@@ -127,3 +127,7 @@ export const appConfig = {
 ### Custom Initialization
 
 If you need to control when `keycloak.init()` is called, omit the `initOptions` parameter. This gives you full control over the initialization process.
+
+### Application providers
+
+Register `provideHttpClient` only once in `ApplicationConfig` and merge interceptors with `withInterceptors([...])`. Multiple `provideHttpClient` calls can break HTTP and UI behavior after login.

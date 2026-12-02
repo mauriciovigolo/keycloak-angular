@@ -6,6 +6,7 @@
  * found in the LICENSE file at https://github.com/mauriciovigolo/keycloak-angular/blob/main/LICENSE.md
  */
 
+import { NgZone } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import Keycloak, { KeycloakError } from 'keycloak-js';
 import {
@@ -138,6 +139,16 @@ describe('Keycloak Events', () => {
       keycloakMock.onTokenExpired?.();
       const currentSignalValue = signal();
       expect(currentSignalValue.type).toBe(KeycloakEventType.TokenExpired);
+    });
+
+    it('should run Keycloak event handlers inside NgZone when provided', () => {
+      const ngZone = TestBed.inject(NgZone);
+      const runSpy = spyOn(ngZone, 'run').and.callThrough();
+
+      createKeycloakSignal(keycloakMock, ngZone);
+      keycloakMock.onAuthSuccess?.();
+
+      expect(runSpy).toHaveBeenCalled();
     });
   });
 

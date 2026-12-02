@@ -7,7 +7,7 @@
  */
 
 import Keycloak, { KeycloakError } from 'keycloak-js';
-import { signal, Signal, InjectionToken } from '@angular/core';
+import { InjectionToken, NgZone, Signal, signal } from '@angular/core';
 
 /**
  * Keycloak event types, as described at the keycloak-js documentation:
@@ -117,9 +117,20 @@ export interface KeycloakEvent {
  * appropriate default values or values from a given Keycloak instance.
  *
  * @param keycloak - An instance of the Keycloak client.
+ * @param ngZone - Optional `NgZone` used to run Keycloak callbacks inside Angular.
  * @returns A `Signal` that tracks the current Keycloak event state.
  */
-export const createKeycloakSignal = (keycloak?: Keycloak) => {
+const runInAngularZone = <T extends unknown[]>(
+  ngZone: NgZone | undefined,
+  handler: (...args: T) => void
+): ((...args: T) => void) => {
+  if (!ngZone) {
+    return handler;
+  }
+  return (...args: T) => ngZone.run(() => handler(...args));
+};
+
+export const createKeycloakSignal = (keycloak?: Keycloak, ngZone?: NgZone) => {
   const keycloakSignal = signal<KeycloakEvent>({
     type: KeycloakEventType.KeycloakAngularInit
   });
@@ -132,56 +143,56 @@ export const createKeycloakSignal = (keycloak?: Keycloak) => {
     return keycloakSignal;
   }
 
-  keycloak.onReady = (authenticated) => {
+  keycloak.onReady = runInAngularZone(ngZone, (authenticated) => {
     keycloakSignal.set({
       type: KeycloakEventType.Ready,
       args: authenticated
     });
-  };
+  });
 
-  keycloak.onAuthError = (errorData) => {
+  keycloak.onAuthError = runInAngularZone(ngZone, (errorData) => {
     keycloakSignal.set({
       type: KeycloakEventType.AuthError,
       args: errorData
     });
-  };
+  });
 
-  keycloak.onAuthLogout = () => {
+  keycloak.onAuthLogout = runInAngularZone(ngZone, () => {
     keycloakSignal.set({
       type: KeycloakEventType.AuthLogout
     });
-  };
+  });
 
-  keycloak.onActionUpdate = (status, action) => {
+  keycloak.onActionUpdate = runInAngularZone(ngZone, (status, action) => {
     keycloakSignal.set({
       type: KeycloakEventType.ActionUpdate,
       args: { status, action }
     });
-  };
+  });
 
-  keycloak.onAuthRefreshError = () => {
+  keycloak.onAuthRefreshError = runInAngularZone(ngZone, () => {
     keycloakSignal.set({
       type: KeycloakEventType.AuthRefreshError
     });
-  };
+  });
 
-  keycloak.onAuthRefreshSuccess = () => {
+  keycloak.onAuthRefreshSuccess = runInAngularZone(ngZone, () => {
     keycloakSignal.set({
       type: KeycloakEventType.AuthRefreshSuccess
     });
-  };
+  });
 
-  keycloak.onAuthSuccess = () => {
+  keycloak.onAuthSuccess = runInAngularZone(ngZone, () => {
     keycloakSignal.set({
       type: KeycloakEventType.AuthSuccess
     });
-  };
+  });
 
-  keycloak.onTokenExpired = () => {
+  keycloak.onTokenExpired = runInAngularZone(ngZone, () => {
     keycloakSignal.set({
       type: KeycloakEventType.TokenExpired
     });
-  };
+  });
 
   return keycloakSignal;
 };
