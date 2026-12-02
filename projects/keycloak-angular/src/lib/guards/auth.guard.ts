@@ -12,6 +12,7 @@ import {
   ActivatedRouteSnapshot,
   CanActivateChildFn,
   CanActivateFn,
+  Router,
   RouterStateSnapshot,
   UrlTree
 } from '@angular/router';
@@ -46,6 +47,10 @@ export type AuthGuardData = {
    * The Keycloak instance managing the user's session and access.
    */
   keycloak: Keycloak;
+  /**
+   * The Angular router instance for the current application.
+   */
+  router: Router;
 };
 
 const mapResourceRoles = (resourceAccess: KeycloakResourceAccess = {}): Record<string, string[]> => {
@@ -65,7 +70,7 @@ const mapResourceRoles = (resourceAccess: KeycloakResourceAccess = {}): Record<s
  * @param isAccessAllowed - A callback function that evaluates access conditions. The function receives:
  *   - `route`: The current `ActivatedRouteSnapshot` for the route being accessed.
  *   - `state`: The current `RouterStateSnapshot` representing the router's state.
- *   - `authData`: An `AuthGuardData` object containing the user's authentication status, roles, and Keycloak instance.
+ *   - `authData`: An `AuthGuardData` object containing the user's authentication status, roles, Keycloak instance, and Router.
  * @returns A guard function of type `T` that can be used as a route `canActivate` or `canActivateChild` guard.
  *
  * @example
@@ -96,13 +101,14 @@ export const createAuthGuard = <T extends CanActivateFn | CanActivateChildFn>(
 ): T => {
   return ((next: ActivatedRouteSnapshot, state: RouterStateSnapshot) => {
     const keycloak = inject(Keycloak);
+    const router = inject(Router);
 
     const authenticated = keycloak?.authenticated ?? false;
     const grantedRoles: Roles = {
       resourceRoles: mapResourceRoles(keycloak?.resourceAccess),
       realmRoles: keycloak?.realmAccess?.roles ?? []
     };
-    const authData = { authenticated, keycloak, grantedRoles };
+    const authData = { authenticated, keycloak, grantedRoles, router };
 
     return isAccessAllowed(next, state, authData);
   }) as T;

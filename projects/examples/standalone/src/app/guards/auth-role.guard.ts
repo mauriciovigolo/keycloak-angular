@@ -1,6 +1,5 @@
 import { AuthGuardData, createAuthGuard } from 'keycloak-angular';
-import { ActivatedRouteSnapshot, CanActivateFn, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
-import { inject } from '@angular/core';
+import { ActivatedRouteSnapshot, CanActivateFn, RouterStateSnapshot, UrlTree } from '@angular/router';
 
 /**
  * The logic below is a simple example, please make it more robust when implementing in your application.
@@ -27,8 +26,7 @@ const isAccessAllowed = async (
     return true;
   }
 
-  const router = inject(Router);
-  return router.parseUrl('/forbidden');
+  return authData.router.parseUrl('/forbidden');
 };
 
 export const canActivateAuthRole = createAuthGuard<CanActivateFn>(isAccessAllowed);

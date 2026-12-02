@@ -79,3 +79,7 @@ export const appConfig: ApplicationConfig = {
    - If the user is active, the token is refreshed using `Keycloak.updateToken`.
    - If the user is inactive beyond the `sessionTimeout`, the specified `onInactivityTimeout` action is executed.
 3. User activity is tracked using the `UserActivityService`.
+
+## Testing `createAuthGuard`
+
+Configure `TestBed` with `Keycloak` and `Router` providers. Invoke the guard with `TestBed.runInInjectionContext(() => guard(route, state))` and `await` the returned promise. Build redirects in `isAccessAllowed` with `authData.router` instead of `inject(Router)` after `await`.

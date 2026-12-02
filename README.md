@@ -213,8 +213,7 @@ The `createAuthGuard` function is a higher-order function that simplifies the cr
 ### Usage:
 
 ```ts
-import { ActivatedRouteSnapshot, CanActivateFn, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
-import { inject } from '@angular/core';
+import { ActivatedRouteSnapshot, CanActivateFn, RouterStateSnapshot, UrlTree } from '@angular/router';
 import { AuthGuardData, createAuthGuard } from 'keycloak-angular';
 
 const isAccessAllowed = async (
@@ -236,8 +235,7 @@ const isAccessAllowed = async (
     return true;
   }
 
-  const router = inject(Router);
-  return router.parseUrl('/forbidden');
+  return authData.router.parseUrl('/forbidden');
 };
 
 export const canActivateAuthRole = createAuthGuard<CanActivateFn>(isAccessAllowed);
