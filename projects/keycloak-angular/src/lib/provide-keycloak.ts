@@ -11,6 +11,7 @@ import {
   EnvironmentInjector,
   EnvironmentProviders,
   inject,
+  NgZone,
   makeEnvironmentProviders,
   provideAppInitializer,
   Provider,
@@ -65,8 +66,11 @@ const provideKeycloakInAppInitializer = (
 
   return provideAppInitializer(async () => {
     const injector = inject(EnvironmentInjector);
+    const ngZone = inject(NgZone);
     runInInjectionContext(injector, () => features.forEach((feature) => feature.configure()));
-    await keycloak.init(initOptions).catch((error) => console.error('Keycloak initialization failed', error));
+    await ngZone
+      .run(() => keycloak.init(initOptions))
+      .catch((error) => console.error('Keycloak initialization failed', error));
   });
 };
 
@@ -115,16 +119,16 @@ export function provideKeycloak(options: ProvideKeycloakOptions): EnvironmentPro
   const keycloak = new Keycloak(options.config);
 
   const providers = options.providers ?? [];
-  const keycloakSignal = createKeycloakSignal(keycloak);
-
   return makeEnvironmentProviders([
-    {
-      provide: KEYCLOAK_EVENT_SIGNAL,
-      useValue: keycloakSignal
-    },
     {
       provide: Keycloak,
       useValue: keycloak
+    },
+    {
+      provide: KEYCLOAK_EVENT_SIGNAL,
+      useFactory: (keycloakInstance: Keycloak, ngZone: NgZone) =>
+        createKeycloakSignal(keycloakInstance, ngZone),
+      deps: [Keycloak, NgZone]
     },
     ...providers,
     provideKeycloakInAppInitializer(keycloak, options)
